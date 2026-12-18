@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inlegal_X – OSINT</title>
+<style>
+:root{--bg:#0d1117;--fg:#e6edf3;--ac:#58a6ff;--ok:#3fb950;--warn:#d29922;--dim:#8b949e;--card:#161b22;--bd:#30363d;--in:#010409;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f6f8fa;--fg:#1f2328;--ac:#0969da;--ok:#1a7f37;--warn:#9a6700;--dim:#59636e;--card:#fff;--bd:#d0d7de;--in:#fff}}
+:root[data-theme="dark"]{--bg:#0d1117;--fg:#e6edf3;--ac:#58a6ff;--ok:#3fb950;--warn:#d29922;--dim:#8b949e;--card:#161b22;--bd:#30363d;--in:#010409}
+:root[data-theme="light"]{--bg:#f6f8fa;--fg:#1f2328;--ac:#0969da;--ok:#1a7f37;--warn:#9a6700;--dim:#59636e;--card:#fff;--bd:#d0d7de;--in:#fff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:ui-monospace,Menlo,Consolas,monospace;min-height:100vh}
+.wrap{max-width:920px;margin:0 auto;padding:24px 16px}
+.logo{overflow-x:auto;text-align:center;color:var(--ac)}
+pre{display:inline-block;text-align:left;font-size:clamp(7px,2.1vw,15px);line-height:1.15;margin:0 0 6px}
+.sub{text-align:center;color:var(--dim);margin-bottom:22px;font-size:13px}
+.bar{display:flex;gap:8px}
+input{flex:1;min-width:0;background:var(--in);color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:14px;font:inherit;font-size:16px;outline:none}
+input:focus{border-color:var(--ac)}
+button{background:var(--ac);color:var(--bg);border:0;border-radius:6px;padding:0 20px;font:inherit;font-weight:700;cursor:pointer}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;font-size:12px;color:var(--dim);align-items:center}
+.ex button{padding:3px 10px;font-size:11px;background:transparent;color:var(--ac);border:1px solid var(--bd);font-weight:400}
+.type{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--dim);font-size:13px;margin:18px 0 12px}
+.type button{padding:5px 12px;font-size:12px}
+.badge{display:inline-block;border:1px solid var(--ac);color:var(--ac);border-radius:20px;padding:2px 10px;font-size:12px;margin-right:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px}
+.card h3{margin:0 0 8px;font-size:14px;color:var(--ac)}
+.row{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:5px 0;border-top:1px dashed var(--bd)}
+.row span:first-child{color:var(--dim);flex:none}
+.row span:last-child{text-align:right;word-break:break-word}
+.row .w{color:var(--warn)}.row .g{color:var(--ok)}
+.dork{display:flex;align-items:center;gap:8px;font-size:12px;padding:5px 0;border-top:1px dashed var(--bd)}
+.dork code{flex:1;word-break:break-all}
+.dork button{padding:3px 10px;font-size:11px;background:transparent;color:var(--ac);border:1px solid var(--bd);font-weight:400}
+.tip{font-size:12.5px;padding:5px 0;border-top:1px dashed var(--bd);line-height:1.45}
+.hist{margin-top:14px;font-size:12px;color:var(--dim)}
+.note{margin-top:22px;font-size:12px;color:var(--dim);border-left:3px solid var(--bd);padding-left:10px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="logo"><pre>.___       .__                      .__       ____  ___
+|   | ____ |  |   ____   _________  |  |      \   \/  /
+|   |/    \|  | _/ __ \ / ___\__  \ |  |       \     / 
+|   |   |  \  |_\  ___// /_/  > __ \|  |__     /     \ 
+|___|___|  /____/\___  >___  (____  /____/____/___/\  \
+         \/          \/_____/     \/    /_____/     \_/</pre></div>
+<div class="sub">Inlegal_X · OSINT analyzer · email, phone, IP, national ID, domain, username, name</div>
+<div class="bar"><input id="q" placeholder="email, phone, IP, domain, username, name, address, city…" autocomplete="off"><button id="go">ANALYZE</button></div>
+<div class="ex">Try: <button data-v="john.smith1987@gmail.com">email</button><button data-v="+420 603 123 456">phone</button><button data-v="192.168.1.10">IP</button><button data-v="mail.example.co.uk">domain</button><button data-v="900101/1234">CZ national ID</button><button data-v="John Smith">name</button></div>
+<div class="type" id="type"></div>
+<div class="grid" id="out"></div>
+<div class="hist" id="hist"></div>
+<div class="note">Everything is computed locally in this page and nothing is sent anywhere. Live data (IP geolocation, breach databases, photos, who owns a number) needs a server and an API such as Intelligence X, which a static page cannot call. Use it on your own data and on public information only.</div>
+</div>
+<script>
+var $=function(i){return document.getElementById(i)};
+var PREF={"420":["Czechia","Europe/Prague (UTC+1/+2)"],"421":["Slovakia","Europe/Bratislava (UTC+1/+2)"],"48":["Poland","Europe/Warsaw (UTC+1/+2)"],"49":["Germany","Europe/Berlin (UTC+1/+2)"],"43":["Austria","Europe/Vienna (UTC+1/+2)"],"44":["United Kingdom","Europe/London (UTC+0/+1)"],"33":["France","Europe/Paris (UTC+1/+2)"],"39":["Italy","Europe/Rome (UTC+1/+2)"],"380":["Ukraine","Europe/Kyiv (UTC+2/+3)"],"34":["Spain","Europe/Madrid (UTC+1/+2)"],"36":["Hungary","Europe/Budapest (UTC+1/+2)"],"1":["USA / Canada","UTC-5 … UTC-8"],"7":["Russia / Kazakhstan","UTC+2 … UTC+12"],"91":["India","Asia/Kolkata (UTC+5:30)"]};
+var PROV={"gmail.com":"Google","googlemail.com":"Google","seznam.cz":"Seznam.cz (CZ)","email.cz":"Seznam.cz (CZ)","centrum.cz":"Centrum.cz (CZ)","atlas.cz":"Centrum.cz (CZ)","outlook.com":"Microsoft","hotmail.com":"Microsoft","live.com":"Microsoft","icloud.com":"Apple","me.com":"Apple","proton.me":"Proton (encrypted, CH)","protonmail.com":"Proton (encrypted, CH)","yahoo.com":"Yahoo","post.cz":"Post.cz (CZ)","volny.cz":"Volny.cz (CZ)","tutanota.com":"Tuta (encrypted, DE)","gmx.com":"GMX","mail.ru":"VK / Mail.ru (RU)"};
+var DISP=["mailinator.com","guerrillamail.com","10minutemail.com","tempmail.com","yopmail.com","trashmail.com","sharklasers.com","getnada.com"];
+var ROLE=["admin","info","support","sales","contact","office","noreply","no-reply","hello","billing","abuse","postmaster","webmaster","help"];
+var CC={"cz":"Czechia","sk":"Slovakia","de":"Germany","pl":"Poland","uk":"United Kingdom","fr":"France","it":"Italy","es":"Spain","ru":"Russia","us":"United States","at":"Austria","nl":"Netherlands","ch":"Switzerland","ua":"Ukraine","jp":"Japan","cn":"China","in":"India","br":"Brazil","eu":"European Union"};
+var GEN={"com":"commercial","org":"organization","net":"network","edu":"education","gov":"government","io":"tech startups (British Indian Ocean Territory)","dev":"developers","info":"informational","biz":"business","xyz":"generic","ai":"AI companies (Anguilla)"};
+var hist=[];
+function R(k,v,c){return [k,String(v),c||""]}
+function nd(x){return x.normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
+function type(v){
+  if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))return "Email";
+  if(/^(\d{1,3}\.){3}\d{1,3}$/.test(v)||(v.indexOf(":")>-1&&/^[0-9a-f:]+$/i.test(v)))return "IP address";
+  if(/^\d{6}\/?\d{3,4}$/.test(v))return "CZ/SK national ID";
+  if(/^\+?[\d\s\-()]{7,}$/.test(v))return "Phone number";
+  if(/^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/.*)?$/i.test(v)&&v.indexOf(" ")<0)return "Domain / URL";
+  if(/^@?[\w.\-]{3,}$/.test(v)&&!/^[A-ZÁ-Ž][a-zá-ž]+$/.test(v))return "Username";
+  if(/\d/.test(v)&&v.indexOf(" ")>-1)return "Address";
+  if(v.indexOf(" ")>-1)return "Name / place";
+  return "Username / city";
+}
+function emailRows(v){
+  var p=v.split("@"),l=p[0],d=p[1].toLowerCase(),parts=d.split("."),tld=parts.pop(),base=l.split("+")[0],y=l.match(/(19|20)\d{2}/),yy=l.match(/\d{2}$/);
+  var pat=/^[a-z]+\.[a-z]+/i.test(base)?"first.last":/^[a-z]+_[a-z]+/i.test(base)?"first_last":/^[a-z]+\d+$/i.test(base)?"name + digits":/^[a-z]\.?[a-z]{3,}$/i.test(base)?"initial + surname":"free-form";
+  var r=[R("Local part",l),R("Domain",d),R("Provider",PROV[d]||"custom / unknown domain"),R("TLD",tld+(CC[tld]?" – "+CC[tld]:GEN[tld]?" – "+GEN[tld]:"")),R("Disposable address",DISP.indexOf(d)>-1?"yes":"no (known list)",DISP.indexOf(d)>-1?"w":"g"),R("Role account",ROLE.indexOf(base.toLowerCase())>-1?"yes (shared mailbox)":"no"),R("Naming pattern",pat),R("Plus-addressing",l.indexOf("+")>-1?"yes, tag: "+l.split("+")[1]:"no"),R("Likely username",base.replace(/[\d_.\-]+$/,"")||base),R("Length / digits",l.length+" chars / "+(l.match(/\d/g)||[]).length+" digits")];
+  if(y)r.push(R("Possible birth year",y[0]+" (guess from digits)","w"));else if(yy&&l.length>4)r.push(R("Trailing digits",yy[0]+" – maybe a year or counter"));
+  if(PROV[d])r.push(R("Business domain",PROV[d].indexOf("encrypted")>-1?"privacy provider":"free consumer mailbox"));
+  else if(!PROV[d])r.push(R("Business domain","likely company/personal domain – check website & WHOIS"));
+  return r;
+}
+function phoneRows(v){
+  var s=v.replace(/[^\d+]/g,""),d=s.replace(/\+/g,""),intl=s.charAt(0)==="+"||d.indexOf("00")===0;
+  if(d.indexOf("00")===0)d=d.slice(2);
+  var cc="",c=null,assumed=false;
+  if(intl||d.length>9){for(var n=3;n>=1;n--){if(PREF[d.slice(0,n)]){cc=d.slice(0,n);c=PREF[cc];break}}}
+  else{cc="420";c=PREF["420"];d="420"+d;assumed=true}
+  var nat=d.slice(cc.length),pre3=nat.slice(0,3),op="",ty="undetermined";
+  if(cc==="420"){
+    if(/^[67]/.test(nat)){ty="mobile";
+      if(/^(60[1267]|70[2-6])/.test(pre3))op="O2 (original allocation)";
+      else if(/^(60[3-5]|608|73)/.test(pre3))op="T-Mobile (original allocation)";
+      else if(/^(72|77)/.test(pre3))op="Vodafone (original allocation)";
+      else op="MVNO / other";
+    }else if(/^[2-5]/.test(nat)){ty="landline";op="regional area code "+pre3}
+    else if(/^8/.test(nat)){ty="special / premium / toll-free"}
+  }
+  var r=[R("Country",(c?c[0]:"unknown")+(assumed?" (assumed CZ)":"")),R("Calling code",cc?"+"+cc:"?"),R("Timezone",c?c[1]:"unknown"),R("National number",nat.replace(/(\d{3})(?=\d)/g,"$1 ")),R("E.164 format","+"+d),R("Digits",d.length),R("Type",ty)];
+  if(op)r.push(R("Operator (approx.)",op+" – numbers can be ported","w"));
+  r.push(R("Valid length",cc==="420"?(nat.length===9?"yes (9 digits)":"no, CZ needs 9"):(nat.length>=6&&nat.length<=12?"plausible":"unusual"),(cc==="420"&&nat.length!==9)?"w":"g"));
+  r.push(R("Messaging apps","may be registered on WhatsApp / Telegram / Signal"));
+  return r;
+}
+function ipRows(v){
+  if(v.indexOf(":")>-1){return [R("Version","IPv6"),R("Loopback",v==="::1"?"yes":"no"),R("Link-local",/^fe80/i.test(v)?"yes":"no"),R("Unique local (private)",/^f[cd]/i.test(v)?"yes":"no"),R("Documentation range",/^2001:0?db8/i.test(v)?"yes":"no"),R("IPv4-mapped",/^::ffff:/i.test(v)?"yes":"no"),R("Groups",v.split(":").length)]}
+  var o=v.split(".").map(Number);
+  if(o.some(function(x){return x>255}))return [R("Error","invalid IPv4 address","w")];
+  var cls="public",rt="can be geolocated & traced to an ISP";
+  if(o[0]===10||(o[0]===172&&o[1]>=16&&o[1]<=31)||(o[0]===192&&o[1]===168)){cls="private (LAN, RFC 1918)";rt="not routable on the internet"}
+  else if(o[0]===127){cls="loopback";rt="your own machine"}
+  else if(o[0]===169&&o[1]===254){cls="link-local (APIPA)";rt="no DHCP answer"}
+  else if(o[0]===100&&o[1]>=64&&o[1]<=127){cls="CGNAT (shared by many users)";rt="ISP-level NAT"}
+  else if(o[0]>=224){cls="multicast / reserved";rt="not a host"}
+  else if((o[0]===192&&o[1]===0&&o[2]===2)||(o[0]===198&&o[1]===51&&o[2]===100)||(o[0]===203&&o[1]===0&&o[2]===113)){cls="documentation (TEST-NET)";rt="never real"}
+  var n=((o[0]*256+o[1])*256+o[2])*256+o[3];
+  var known={"8.8.8.8":"Google Public DNS","8.8.4.4":"Google Public DNS","1.1.1.1":"Cloudflare DNS","1.0.0.1":"Cloudflare DNS","9.9.9.9":"Quad9 DNS","208.67.222.222":"OpenDNS"}[v];
+  var r=[R("Version","IPv4"),R("Type",cls),R("Exposure",rt),R("Class",o[0]<128?"A (/8)":o[0]<192?"B (/16)":o[0]<224?"C (/24)":"D/E"),R("Binary",o.map(function(x){return ("00000000"+x.toString(2)).slice(-8)}).join(".")),R("Integer",n),R("Hex","0x"+n.toString(16).toUpperCase()),R("Reverse DNS name",o.slice().reverse().join(".")+".in-addr.arpa"),R("Network /24",o[0]+"."+o[1]+"."+o[2]+".0 – .255 (254 hosts)"),R("Network /16",o[0]+"."+o[1]+".0.0 (65 534 hosts)")];
+  if(known)r.push(R("Well-known service",known,"g"));
+  return r;
+}
+function rcRows(v){
+  var s=v.replace("/",""),yy=+s.slice(0,2),mm=+s.slice(2,4),dd=+s.slice(4,6),f=false;
+  if(mm>50){f=true;mm-=50}
+  if(mm>20)mm-=20;
+  var y=s.length===9?1900+yy:(yy<54?2000+yy:1900+yy);
+  var dt=new Date(y,mm-1,dd),ok=dt.getMonth()===mm-1&&dt.getDate()===dd;
+  var chk=s.length===10?(((+s.slice(0,9))%11)%10===+s[9]):null;
+  if(!ok)return [R("Birth date","invalid date","w")];
+  var age=Math.floor((Date.now()-dt)/31557600000);
+  var z=[[120,"Capricorn"],[219,"Aquarius"],[320,"Pisces"],[420,"Aries"],[521,"Taurus"],[621,"Gemini"],[723,"Cancer"],[823,"Leo"],[923,"Virgo"],[1023,"Libra"],[1122,"Scorpio"],[1222,"Sagittarius"],[1232,"Capricorn"]];
+  var k=mm*100+dd,sign="";for(var i=0;i<z.length;i++){if(k<z[i][0]){sign=z[i][1];break}}
+  var gen=y<1946?"Silent generation":y<1965?"Baby boomer":y<1981?"Gen X":y<1997?"Millennial":y<2013?"Gen Z":"Gen Alpha";
+  return [R("Birth date",dd+". "+mm+". "+y),R("Weekday born",dt.toLocaleDateString("en-US",{weekday:"long"})),R("Sex",f?"female (month + 50)":"male"),R("Age",age+" years"),R("Generation",gen),R("Zodiac",sign),R("Serial number",s.slice(6)),R("Checksum (mod 11)",chk===null?"n/a (9 digits, issued before 1954)":chk?"valid":"invalid",chk===false?"w":"g"),R("Sensitivity","high – never publish this number","w")];
+}
+function domainRows(v){
+  var h=v.replace(/^https?:\/\//i,"").split("/")[0].toLowerCase(),p=h.split("."),tld=p[p.length-1],two=p.length>2&&/^(co|com|org|net|ac|gov)$/.test(p[p.length-2]);
+  var base=p.slice(two?-3:-2).join("."),sub=p.slice(0,two?-3:-2);
+  var r=[R("Host",h),R("Registrable domain",base),R("Subdomains",sub.length?sub.join("."):"none"),R("TLD","."+tld+(CC[tld]?" – "+CC[tld]:GEN[tld]?" – "+GEN[tld]:"")),R("Label length",p[p.length-(two?3:2)].length+" chars"),R("Scheme",/^https:/i.test(v)?"https":/^http:/i.test(v)?"http (unencrypted)":"not given"),R("Path",v.indexOf("/",v.indexOf("//")>-1?8:0)>-1?"/"+v.split("/").slice(v.indexOf("//")>-1?3:1).join("/"):"none")];
+  if(/xn--/.test(h))r.push(R("IDN / punycode","yes – check for look-alike characters","w"));
+  if(/[0-9]/.test(p[p.length-(two?3:2)])&&/(login|secure|verify|account)/.test(h))r.push(R("Phishing signals","digits + keywords like login/secure","w"));
+  r.push(R("WHOIS / DNS","needs a server – use the queries below"));
+  return r;
+}
+function userRows(v){
+  var u=v.replace(/^@/,""),leet=/[013457@$]/.test(u)&&/[a-z]/i.test(u);
+  var cls=/[a-z]/i.test(u)&&/\d/.test(u)?"letters + digits":/^\d+$/.test(u)?"digits only":"letters only";
+  var y=u.match(/(19|20)\d{2}|\d{2}$/);
+  return [R("Handle",u),R("Length",u.length),R("Charset",cls),R("Separators",/[._-]/.test(u)?"yes ("+(u.match(/[._-]/g)||[]).join(" ")+")":"none"),R("Leet-speak",leet?"possible":"no"),R("Trailing number",y?y[0]+" – year / counter?":"none"),R("Reuse risk","same handle across sites links accounts together","w"),R("Variants",[u.replace(/[._-]/g,""),u.replace(/\d+$/,""),u.replace(/[._-]/g,"_"),u+"_official"].filter(function(x,i,a){return x&&a.indexOf(x)===i}).join(", "))];
+}
+function textRows(v,t){
+  var w=v.trim().split(/\s+/),r=[R("Words",w.length),R("Type",t),R("Characters",v.length)];
+  if(w.length>=2&&t==="Name / place"){
+    var a=nd(w[0].toLowerCase()),b=nd(w[w.length-1].toLowerCase());
+    r.push(R("Initials",w.map(function(x){return x[0].toUpperCase()}).join(".")+"."));
+    r.push(R("Username guesses",[a+"."+b,a[0]+b,b+a[0],a+b,a+"_"+b,b+"."+a].join(", ")));
+    r.push(R("Email guesses",a+"."+b+"@gmail.com, "+a+b+"@seznam.cz, "+a[0]+b+"@outlook.com"));
+    r.push(R("Diacritics removed",nd(v)!==v?nd(v):"none present"));
+    if(/ová$|ova$/i.test(b))r.push(R("Name hint","Czech/Slovak female surname form"));
+  }
+  return r;
+}
+function dorks(v,t){
+  var q='"'+v+'"',d=[q,q+" site:linkedin.com",q+" site:facebook.com",q+" site:instagram.com",q+" filetype:pdf",q+" site:pastebin.com"];
+  if(t==="Email")d=[q,q+" site:pastebin.com",q+" site:github.com",'"'+v.split("@")[0]+'" -"'+v.split("@")[1]+'"',q+" filetype:xls OR filetype:csv",q+" site:linkedin.com"];
+  if(t==="Phone number")d=[q,q+" contact",q+" site:facebook.com",q+" classifieds OR ad",q+" site:linkedin.com",'"'+v.replace(/\s/g,"")+'"'];
+  if(t==="IP address")d=[q,q+" abuse",q+" site:abuseipdb.com",'inurl:"'+v+'"',q+" site:shodan.io",q+" blacklist"];
+  if(t==="Domain / URL"){var h=v.replace(/^https?:\/\//i,"").split("/")[0];d=["site:"+h,"site:"+h+" filetype:pdf","site:"+h+" inurl:admin","site:"+h+" intitle:index.of","\""+h+"\" -site:"+h,"link:"+h]}
+  if(t==="Username"||t==="Username / city"){var u=v.replace(/^@/,"");d=[q,"site:github.com "+u,"site:reddit.com/user "+u,"site:twitter.com "+u,"site:instagram.com "+u,"site:t.me "+u]}
+  if(t==="CZ/SK national ID")d=[q+" -site:gov.cz"];
+  if(t==="Address"||t==="Name / place")d.push(q+" map",q+" photos");
+  return d;
+}
+function tips(t){
+  var m={"Email":["Check whether it appears in breaches (Have I Been Pwned, Intelligence X) and rotate any reused password.","Use unique aliases per service (plus-addressing or alias services) to cut cross-site linking.","Turn on 2FA with an authenticator app, not SMS."],
+  "Phone number":["Number is often the key to your accounts: remove it from public profiles and data brokers.","Prefer app-based 2FA; ask your carrier for a SIM-swap PIN.","Hide your number in Telegram / WhatsApp privacy settings."],
+  "IP address":["A public IP reveals ISP and rough city, not your street address.","Use a VPN on untrusted networks and keep router firmware updated.","Close unused ports and check what is exposed on Shodan."],
+  "CZ/SK national ID":["Treat as sensitive: it encodes birth date and sex.","Never post it, and share only with legally required parties.","Watch for identity-theft attempts in your credit reports."],
+  "Domain / URL":["Check WHOIS privacy, SPF / DKIM / DMARC records and certificate transparency logs.","Search for forgotten subdomains and exposed files with the queries below."],
+  "Username":["Reusing a handle lets anyone link your accounts – use different ones for separate identities.","Search the handle on major platforms to see your public footprint."]};
+  return m[t]||["Search your name with quotes plus city, employer, school.","Review privacy settings on social networks and remove old posts.","Request removal from people-search / data-broker sites."];
+}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function card(title,rows){
+  var c=el("div","card"),h=el("h3","",title);c.appendChild(h);
+  rows.forEach(function(r){var d=el("div","row"),a=el("span","",r[0]),b=el("span",r[2],r[1]);d.appendChild(a);d.appendChild(b);c.appendChild(d)});
+  return c;
+}
+function copyBtn(x,label){
+  var b=el("button","",label||"copy");
+  b.onclick=function(){try{navigator.clipboard.writeText(x);b.textContent="✓"}catch(e){b.textContent="–"}setTimeout(function(){b.textContent=label||"copy"},1200)};
+  return b;
+}
+function dorkCard(list){
+  var c=el("div","card");c.appendChild(el("h3","","Search queries (copy into a search engine)"));
+  list.forEach(function(x){var d=el("div","dork"),k=el("code","",x);d.appendChild(k);d.appendChild(copyBtn(x));c.appendChild(d)});
+  return c;
+}
+function tipCard(list){
+  var c=el("div","card");c.appendChild(el("h3","","Exposure & protection tips"));
+  list.forEach(function(x){c.appendChild(el("div","tip","• "+x))});
+  return c;
+}
+function run(){
+  var v=$("q").value.trim(),out=$("out");out.innerHTML="";
+  if(!v){$("type").innerHTML="";return}
+  var t=type(v),rows;
+  if(t==="Email")rows=emailRows(v);else if(t==="Phone number")rows=phoneRows(v);else if(t==="IP address")rows=ipRows(v);else if(t==="CZ/SK national ID")rows=rcRows(v);else if(t==="Domain / URL")rows=domainRows(v);else if(t==="Username")rows=userRows(v);else rows=textRows(v,t);
+  var ty=$("type");ty.innerHTML="";
+  var l=el("div");l.appendChild(el("span","badge",t));l.appendChild(el("span","",v));ty.appendChild(l);
+  var report="Inlegal_X report\nQuery: "+v+"\nType: "+t+"\n\n"+rows.map(function(r){return r[0]+": "+r[1]}).join("\n");
+  ty.appendChild(copyBtn(report,"copy report"));
+  out.appendChild(card("Analysis: "+t,rows));
+  out.appendChild(dorkCard(dorks(v,t)));
+  out.appendChild(tipCard(tips(t)));
+  if(hist.indexOf(v)<0){hist.unshift(v);hist=hist.slice(0,6)}
+  var h=$("hist");h.innerHTML="Recent (this session): ";
+  hist.forEach(function(x){var b=el("button","",x);b.style.cssText="padding:2px 8px;font-size:11px;background:transparent;color:var(--ac);border:1px solid var(--bd);margin:2px;font-weight:400";b.onclick=function(){$("q").value=x;run()};h.appendChild(b)});
+}
+$("go").onclick=run;
+$("q").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
+[].forEach.call(document.querySelectorAll(".ex button"),function(b){b.onclick=function(){$("q").value=b.getAttribute("data-v");run()}});
+</script>
+</body>
+</html>
